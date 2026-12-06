@@ -11,15 +11,15 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     $ok=hash_equals($stored,$pw);
     if($ok) $users->updateOne(['_id'=>$u['_id']],['$set'=>['password'=>password_hash($pw,PASSWORD_DEFAULT)]]);
    }
-   if($ok){
+   if($ok && strtolower((string)envv('ADMIN_EMAIL',''))===$email){
     session_regenerate_id(true);
     $_SESSION['user']=['email'=>$email,'username'=>(string)($u['username']??$email),'id'=>(string)$u['_id']];
     $_SESSION['admin']=strtolower((string)envv('ADMIN_EMAIL',''))===$email;
-    header('Location: /index.php'); exit;
+    header('Location: /admin.php'); exit;
    }
   }
-  $error='Incorrect email or password.';
+  $error='Incorrect admin email or password.';
  } catch(Throwable $e){error_log('Login error: '.$e->getMessage());$error='Login is temporarily unavailable. Check the server configuration.';}
 }
-if(!empty($_SESSION['user'])){header('Location: /index.php');exit;}
-page('Login | towettNet','<h1>towettNet</h1><p class="muted">Sign in with your existing account. New registrations are disabled.</p>'.($error?'<p style="color:#a22">'.h($error).'</p>':'').'<form method="post"><label>Email address</label><br><input style="width:100%" type="email" name="email" required autocomplete="username"><br><label>Password</label><br><input style="width:100%" type="password" name="password" required autocomplete="current-password"><br><button>Login</button></form><p><a href="/forgot_password.php">Forgot password?</a></p>');
+if(!empty($_SESSION['user']) && !empty($_SESSION['admin'])){header('Location: /admin.php');exit;}
+page('Login | towettNet','<h1>towettNet</h1><p class="muted">Administrator access only.</p>'.($error?'<p style="color:#a22">'.h($error).'</p>':'').'<form method="post"><label>Email address</label><br><input style="width:100%" type="email" name="email" required autocomplete="username"><br><label>Password</label><br><input style="width:100%" type="password" name="password" required autocomplete="current-password"><br><button>Login</button></form><p><a href="/forgot_password.php">Forgot password?</a></p>');
