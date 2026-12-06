@@ -16,7 +16,6 @@ try{
   $set['amount_paid']=$meta['Amount']??($payment['amount']??null);
   $set['transaction_date']=isset($meta['TransactionDate'])?(string)$meta['TransactionDate']:null;
   $payments->updateOne(['_id'=>$payment['_id'],'status'=>['$ne'=>'paid']],['$set'=>$set]);
-  $payments->updateOne(['_id'=>$payment['_id'],'status'=>'paid'],['$setOnInsert'=>[]]);
   db()->selectCollection('subscriptions')->updateOne(['checkout_request_id'=>$checkout],['$setOnInsert'=>[
    'checkout_request_id'=>$checkout,'user_email'=>$payment['user_email']??null,'customer_name'=>$payment['customer_name']??null,
    'mpesa_phone'=>$set['mpesa_phone'],'package'=>$payment['package']??null,'amount'=>$set['amount_paid'],
