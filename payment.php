@@ -32,7 +32,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    'checkout_request_id'=>$reply['CheckoutRequestID'],'merchant_request_id'=>$reply['MerchantRequestID']??null,
    'customer_name'=>$name,'mpesa_phone'=>$phone,'amount'=>$amount,'package'=>$package,'package_duration'=>$plan['duration'],
    'duration_seconds'=>$plan['seconds'],'bonus'=>$plan['bonus'],'status'=>'pending',
-   'user_email'=>$_SESSION['user']['email'],'created_at'=>new MongoDB\BSON\UTCDateTime()
+   'user_email'=>null,'created_at'=>new MongoDB\BSON\UTCDateTime()
   ]],['upsert'=>true]);
   json_out(['success'=>true,'checkoutRequestID'=>$reply['CheckoutRequestID']]);
  }catch(Throwable $e){error_log('STK initiation error: '.$e->getMessage());json_out(['error'=>'Unable to start M-Pesa payment. Check the server settings.'],500);}
