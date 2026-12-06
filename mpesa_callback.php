@@ -16,9 +16,13 @@ try{
   $set['amount_paid']=$meta['Amount']??($payment['amount']??null);
   $set['transaction_date']=isset($meta['TransactionDate'])?(string)$meta['TransactionDate']:null;
   $payments->updateOne(['_id'=>$payment['_id'],'status'=>['$ne'=>'paid']],['$set'=>$set]);
+  $duration=(int)($payment['duration_seconds']??0);$start=time();$expiry=$duration>0?$start+$duration:null;
   db()->selectCollection('subscriptions')->updateOne(['checkout_request_id'=>$checkout],['$setOnInsert'=>[
    'checkout_request_id'=>$checkout,'user_email'=>$payment['user_email']??null,'customer_name'=>$payment['customer_name']??null,
-   'mpesa_phone'=>$set['mpesa_phone'],'package'=>$payment['package']??null,'amount'=>$set['amount_paid'],
+   'mpesa_phone'=>$set['mpesa_phone'],'package'=>$payment['package']??null,'package_duration'=>$payment['package_duration']??null,
+   'bonus'=>$payment['bonus']??null,'amount'=>$set['amount_paid'],'duration_seconds'=>$duration,
+   'starts_at'=>new MongoDB\BSON\UTCDateTime($start*1000),
+   'expires_at'=>$expiry?new MongoDB\BSON\UTCDateTime($expiry*1000):null,
    'status'=>'active','created_at'=>new MongoDB\BSON\UTCDateTime()
   ]],['upsert'=>true]);
  }else{$payments->updateOne(['_id'=>$payment['_id'],'status'=>['$ne'=>'paid']],['$set'=>$set]);}
