@@ -16,9 +16,11 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  need_login();
  $name=trim((string)($_POST['name']??''));$phone=preg_replace('/\D+/','',(string)($_POST['phone']??''));
  if(str_starts_with($phone,'0'))$phone='254'.substr($phone,1);
- $package=trim((string)($_POST['package']??''));$prices=['Basic'=>2,'Standard'=>18,'Bronze'=>38,'Silver'=>48,'Gold'=>88,'Platinum'=>100];$amount=(int)($_POST['amount']??0);
- if($name===''||!preg_match('/^254[17]\d{8}$/',$phone)||!isset($prices[$package])||$prices[$package]!==$amount)json_out(['error'=>'Check the customer name, phone number and package.'],422);
- $short=envv('MPESA_SHORTCODE');$pass=envv('MPESA_PASSKEY');$callback=envv('MPESA_CALLBACK_URL');
+ $package=trim((string)($_POST['package']??''));
+ $plans=['Basic'=>['price'=>2,'duration'=>'30 min','seconds'=>1800,'bonus'=>'10 min'],'Standard'=>['price'=>18,'duration'=>'1 hour','seconds'=>3600,'bonus'=>'20 min'],'Bronze'=>['price'=>38,'duration'=>'2 hours','seconds'=>7200,'bonus'=>'30 min'],'Silver'=>['price'=>48,'duration'=>'6 hours','seconds'=>21600,'bonus'=>'60 min'],'Gold'=>['price'=>88,'duration'=>'1 day','seconds'=>86400,'bonus'=>'80 min'],'Platinum'=>['price'=>100,'duration'=>'2 days','seconds'=>172800,'bonus'=>'15 hours']];
+ $amount=(int)($_POST['amount']??0);
+ if($name===''||!preg_match('/^254[17]\d{8}$/',$phone)||!isset($plans[$package])||$plans[$package]['price']!==$amount)json_out(['error'=>'Check the customer name, phone number and package.'],422);
+ $plan=$plans[$package];$short=envv('MPESA_SHORTCODE');$pass=envv('MPESA_PASSKEY');$callback=envv('MPESA_CALLBACK_URL');
  if(!$short||!$pass||!$callback||!str_starts_with($callback,'https://'))json_out(['error'=>'M-Pesa configuration is incomplete. Set shortcode, passkey and public HTTPS callback URL.'],503);
  try{
   $stamp=date('YmdHis');$payload=['BusinessShortCode'=>$short,'Password'=>base64_encode($short.$pass.$stamp),'Timestamp'=>$stamp,'TransactionType'=>'CustomerPayBillOnline','Amount'=>$amount,'PartyA'=>$phone,'PartyB'=>$short,'PhoneNumber'=>$phone,'CallBackURL'=>$callback,'AccountReference'=>'towettNet','TransactionDesc'=>$package.' Wi-Fi'];
@@ -28,7 +30,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   if($raw===false||$code<200||$code>=300||!isset($reply['CheckoutRequestID'])||(string)($reply['ResponseCode']??'')!=='0'){error_log('Daraja STK failed: '.($err?: (string)$raw));json_out(['error'=>$reply['CustomerMessage']??'M-Pesa could not start the payment.'],502);}
   db()->selectCollection('payments')->updateOne(['checkout_request_id'=>$reply['CheckoutRequestID']],['$setOnInsert'=>[
    'checkout_request_id'=>$reply['CheckoutRequestID'],'merchant_request_id'=>$reply['MerchantRequestID']??null,
-   'customer_name'=>$name,'mpesa_phone'=>$phone,'amount'=>$amount,'package'=>$package,'status'=>'pending',
+   'customer_name'=>$name,'mpesa_phone'=>$phone,'amount'=>$amount,'package'=>$package,'package_duration'=>$plan['duration'],
+   'duration_seconds'=>$plan['seconds'],'bonus'=>$plan['bonus'],'status'=>'pending',
    'user_email'=>$_SESSION['user']['email'],'created_at'=>new MongoDB\BSON\UTCDateTime()
   ]],['upsert'=>true]);
   json_out(['success'=>true,'checkoutRequestID'=>$reply['CheckoutRequestID']]);
