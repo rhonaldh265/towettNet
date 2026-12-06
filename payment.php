@@ -1,0 +1,50 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/app/db.php';
+function daraja_url(): string { return envv('MPESA_ENV','sandbox')==='production'?'https://api.safaricom.co.ke':'https://sandbox.safaricom.co.ke'; }
+function daraja_token(): string {
+ $key=envv('MPESA_CONSUMER_KEY');$secret=envv('MPESA_CONSUMER_SECRET');
+ if(!$key||!$secret)throw new RuntimeException('Daraja credentials missing.');
+ $ch=curl_init(daraja_url().'/oauth/v1/generate?grant_type=client_credentials');
+ curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>['Authorization: Basic '.base64_encode($key.':'.$secret)],CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>20]);
+ $raw=curl_exec($ch);$code=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$err=curl_error($ch);curl_close($ch);
+ if($raw===false||$code!==200)throw new RuntimeException('Daraja OAuth failed: '.($err?:'HTTP '.$code));
+ $data=json_decode($raw,true);if(empty($data['access_token']))throw new RuntimeException('No Daraja access token returned.');
+ return $data['access_token'];
+}
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ need_login();
+ $name=trim((string)($_POST['name']??''));$phone=preg_replace('/\D+/','',(string)($_POST['phone']??''));
+ if(str_starts_with($phone,'0'))$phone='254'.substr($phone,1);
+ $package=trim((string)($_POST['package']??''));$prices=['Basic'=>2,'Standard'=>18,'Bronze'=>38,'Silver'=>48,'Gold'=>88,'Platinum'=>100];$amount=(int)($_POST['amount']??0);
+ if($name===''||!preg_match('/^254[17]\d{8}$/',$phone)||!isset($prices[$package])||$prices[$package]!==$amount)json_out(['error'=>'Check the customer name, phone number and package.'],422);
+ $short=envv('MPESA_SHORTCODE');$pass=envv('MPESA_PASSKEY');$callback=envv('MPESA_CALLBACK_URL');
+ if(!$short||!$pass||!$callback||!str_starts_with($callback,'https://'))json_out(['error'=>'M-Pesa configuration is incomplete. Set shortcode, passkey and public HTTPS callback URL.'],503);
+ try{
+  $stamp=date('YmdHis');$payload=['BusinessShortCode'=>$short,'Password'=>base64_encode($short.$pass.$stamp),'Timestamp'=>$stamp,'TransactionType'=>'CustomerPayBillOnline','Amount'=>$amount,'PartyA'=>$phone,'PartyB'=>$short,'PhoneNumber'=>$phone,'CallBackURL'=>$callback,'AccountReference'=>'towettNet','TransactionDesc'=>$package.' Wi-Fi'];
+  $ch=curl_init(daraja_url().'/mpesa/stkpush/v1/processrequest');
+  curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>['Content-Type: application/json','Authorization: Bearer '.daraja_token()],CURLOPT_RETURNTRANSFER=>true,CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload),CURLOPT_TIMEOUT=>30]);
+  $raw=curl_exec($ch);$code=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$err=curl_error($ch);curl_close($ch);$reply=json_decode((string)$raw,true);
+  if($raw===false||$code<200||$code>=300||!isset($reply['CheckoutRequestID'])||(string)($reply['ResponseCode']??'')!=='0'){error_log('Daraja STK failed: '.($err?: (string)$raw));json_out(['error'=>$reply['CustomerMessage']??'M-Pesa could not start the payment.'],502);}
+  db()->selectCollection('payments')->updateOne(['checkout_request_id'=>$reply['CheckoutRequestID']],['$setOnInsert'=>[
+   'checkout_request_id'=>$reply['CheckoutRequestID'],'merchant_request_id'=>$reply['MerchantRequestID']??null,
+   'customer_name'=>$name,'mpesa_phone'=>$phone,'amount'=>$amount,'package'=>$package,'status'=>'pending',
+   'user_email'=>$_SESSION['user']['email'],'created_at'=>new MongoDB\BSON\UTCDateTime()
+  ]],['upsert'=>true]);
+  json_out(['success'=>true,'checkoutRequestID'=>$reply['CheckoutRequestID']]);
+ }catch(Throwable $e){error_log('STK initiation error: '.$e->getMessage());json_out(['error'=>'Unable to start M-Pesa payment. Check the server settings.'],500);}
+}
+if($_SERVER['REQUEST_METHOD']==='GET'){
+ try{
+  $col=db()->selectCollection('payments');
+  if(($_GET['action']??'')==='mine'){
+   need_login();$cursor=$col->find(['user_email'=>$_SESSION['user']['email']],['sort'=>['created_at'=>-1],'limit'=>20]);$rows=[];
+   foreach($cursor as $p)$rows[]=['amount'=>$p['amount']??0,'package'=>$p['package']??'','status'=>$p['status']??'pending','phone'=>$p['mpesa_phone']??''];
+   json_out(['payments'=>$rows]);
+  }
+  $id=trim((string)($_GET['checkoutID']??''));if($id==='')json_out(['error'=>'Missing checkout ID.'],400);
+  $p=$col->findOne(['checkout_request_id'=>$id,'user_email'=>$_SESSION['user']['email']??null]);if(!$p)json_out(['status'=>'unknown'],404);
+  json_out(['status'=>$p['status']??'pending','message'=>$p['result_description']??null]);
+ }catch(Throwable $e){error_log('Payment status error: '.$e->getMessage());json_out(['error'=>'Unable to check payment status.'],500);}
+}
+json_out(['error'=>'Invalid request.'],405);
