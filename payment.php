@@ -13,7 +13,7 @@ function daraja_token(): string {
  return $data['access_token'];
 }
 if($_SERVER['REQUEST_METHOD']==='POST'){
- need_login();
+
  $name=trim((string)($_POST['name']??''));$phone=preg_replace('/\D+/','',(string)($_POST['phone']??''));
  if(str_starts_with($phone,'0'))$phone='254'.substr($phone,1);
  $package=trim((string)($_POST['package']??''));
@@ -40,13 +40,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 if($_SERVER['REQUEST_METHOD']==='GET'){
  try{
   $col=db()->selectCollection('payments');
-  if(($_GET['action']??'')==='mine'){
-   need_login();$cursor=$col->find(['user_email'=>$_SESSION['user']['email']],['sort'=>['created_at'=>-1],'limit'=>20]);$rows=[];
-   foreach($cursor as $p)$rows[]=['amount'=>$p['amount']??0,'package'=>$p['package']??'','status'=>$p['status']??'pending','phone'=>$p['mpesa_phone']??''];
-   json_out(['payments'=>$rows]);
-  }
   $id=trim((string)($_GET['checkoutID']??''));if($id==='')json_out(['error'=>'Missing checkout ID.'],400);
-  $p=$col->findOne(['checkout_request_id'=>$id,'user_email'=>$_SESSION['user']['email']??null]);if(!$p)json_out(['status'=>'unknown'],404);
+  $p=$col->findOne(['checkout_request_id'=>$id]);if(!$p)json_out(['status'=>'unknown'],404);
   json_out(['status'=>$p['status']??'pending','message'=>$p['result_description']??null]);
  }catch(Throwable $e){error_log('Payment status error: '.$e->getMessage());json_out(['error'=>'Unable to check payment status.'],500);}
 }
