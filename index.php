@@ -42,7 +42,7 @@ function openPurchase(i){
  document.getElementById("cust").focus();
 }
 function closePurchase(){
- if(requestInProgress)return;
+ // Closing the dialog must never cancel or freeze an STK request already sent to the phone.
  modal.classList.remove("open");modal.setAttribute("aria-hidden","true");
 }
 modal.addEventListener("click",e=>{if(e.target===modal)closePurchase();});
@@ -76,10 +76,14 @@ async function pay(){
  setStatus("Connecting to Safaricom. Please wait; do not press Pay again.","info");
  const form=new URLSearchParams({name,phone,package:selected.name,amount:String(selected.price)});
  try{
-  const data=await fetchJson("/payment.php",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:form},40000);
+  const data=await fetchJson("/payment.php",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:form},45000);
   if(!data.success||!data.checkoutRequestID)throw new Error(data.error||"Safaricom did not return a payment request.");
-  setStatus("M-Pesa prompt sent to "+phone+". Enter your PIN on your phone. Waiting for confirmation…","info");
   requestInProgress=false;closeButton.disabled=false;payButton.textContent="Prompt sent";
+  if(data.tracking===false){
+   setStatus(data.message||"M-Pesa prompt sent, but payment tracking is unavailable. Do not pay again yet; check your M-Pesa messages.","warning");
+   payButton.disabled=true;return;
+  }
+  setStatus("M-Pesa PIN prompt sent to "+phone+". Enter your PIN on your phone. We are checking for confirmation. You can close this window; the request will continue.","info");
   polling=true;
   await pollPayment(data.checkoutRequestID);
  }catch(e){
@@ -91,24 +95,24 @@ async function pay(){
 async function pollPayment(checkoutID){
  const started=Date.now();
  try{
-  while(Date.now()-started<90000){
+  while(Date.now()-started<120000){
    await delay(3000);
    let data;
    try{data=await fetchJson("/payment.php?checkoutID="+encodeURIComponent(checkoutID),{},9000);}
-   catch(e){if(Date.now()-started>80000)throw e;continue;}
+   catch(e){if(Date.now()-started>110000)throw e;continue;}
    if(data.status==="paid"){
     setStatus("Payment confirmed! "+selected.name+" package payment has been received.","success");
     payButton.textContent="Payment received";payButton.disabled=true;polling=false;return;
    }
    if(data.status==="failed"){
-    setStatus("Payment was cancelled or not completed. You can try again when ready.","error");
+    setStatus((data.message||"Payment was cancelled or not completed.")+" You can try again when ready.","error");
     polling=false;payButton.disabled=false;payButton.textContent="Try again";return;
    }
    setStatus("Waiting for M-Pesa confirmation… You can cancel the prompt on your phone. This page remains responsive.","info");
   }
-  setStatus("No confirmation received yet. Check your M-Pesa messages before making another payment.","warning");
+  setStatus("We have not received a confirmation after 2 minutes. Check your M-Pesa messages first. If you were charged, do not pay again; contact the administrator to verify it.","warning");
  }catch(e){
-  setStatus("We could not confirm the payment status. Check your M-Pesa messages before retrying.","warning");
+  setStatus("We could not confirm the payment status. Check your M-Pesa messages first. If you were charged, do not pay again; contact the administrator to verify it.","warning");
  }finally{
   polling=false;requestInProgress=false;closeButton.disabled=false;
   if(payButton.textContent!=="Payment received"){payButton.disabled=false;if(payButton.textContent!=="Try again")payButton.textContent="Pay with M-Pesa";}
