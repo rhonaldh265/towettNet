@@ -6,7 +6,7 @@ function daraja_token(): string {
  $key=envv('MPESA_CONSUMER_KEY');$secret=envv('MPESA_CONSUMER_SECRET');
  if(!$key||!$secret)throw new RuntimeException('Daraja credentials missing.');
  $ch=curl_init(daraja_url().'/oauth/v1/generate?grant_type=client_credentials');
- curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>['Authorization: Basic '.base64_encode($key.':'.$secret)],CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>20]);
+ curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>['Authorization: Basic '.base64_encode($key.':'.$secret)],CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>15]);
  $raw=curl_exec($ch);$code=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$err=curl_error($ch);curl_close($ch);
  if($raw===false||$code!==200)throw new RuntimeException('Daraja OAuth failed: '.($err?:'HTTP '.$code));
  $data=json_decode($raw,true);if(empty($data['access_token']))throw new RuntimeException('No Daraja access token returned.');
@@ -25,7 +25,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  try{
   $stamp=date('YmdHis');$payload=['BusinessShortCode'=>$short,'Password'=>base64_encode($short.$pass.$stamp),'Timestamp'=>$stamp,'TransactionType'=>'CustomerPayBillOnline','Amount'=>$amount,'PartyA'=>$phone,'PartyB'=>$short,'PhoneNumber'=>$phone,'CallBackURL'=>$callback,'AccountReference'=>'towettNet','TransactionDesc'=>$package.' Wi-Fi'];
   $ch=curl_init(daraja_url().'/mpesa/stkpush/v1/processrequest');
-  curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>['Content-Type: application/json','Authorization: Bearer '.daraja_token()],CURLOPT_RETURNTRANSFER=>true,CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload),CURLOPT_TIMEOUT=>30]);
+  curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>['Content-Type: application/json','Authorization: Bearer '.daraja_token()],CURLOPT_RETURNTRANSFER=>true,CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload),CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>20]);
   $raw=curl_exec($ch);$code=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$err=curl_error($ch);curl_close($ch);$reply=json_decode((string)$raw,true);
   if($raw===false||$code<200||$code>=300||!isset($reply['CheckoutRequestID'])||(string)($reply['ResponseCode']??'')!=='0'){error_log('Daraja STK failed: '.($err?: (string)$raw));json_out(['error'=>$reply['CustomerMessage']??'M-Pesa could not start the payment.'],502);}
   db()->selectCollection('payments')->updateOne(['checkout_request_id'=>$reply['CheckoutRequestID']],['$setOnInsert'=>[
