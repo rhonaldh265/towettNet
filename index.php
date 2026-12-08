@@ -71,7 +71,7 @@ async function pay(){
  if(!selected||!name||!phone||!document.getElementById("agree").checked){
   setStatus("Enter your name and M-Pesa number, then accept the purchase terms.","error");return;
  }
- requestInProgress=true;payButton.disabled=true;closeButton.disabled=true;
+ requestInProgress=true;payButton.disabled=true;closeButton.disabled=false;
  payButton.textContent="Connecting to M-Pesa…";
  setStatus("Connecting to Safaricom. Please wait; do not press Pay again.","info");
  const form=new URLSearchParams({name,phone,package:selected.name,amount:String(selected.price)});
