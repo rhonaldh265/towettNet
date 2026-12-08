@@ -28,13 +28,21 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>['Content-Type: application/json','Authorization: Bearer '.daraja_token()],CURLOPT_RETURNTRANSFER=>true,CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload),CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>20]);
   $raw=curl_exec($ch);$code=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$err=curl_error($ch);curl_close($ch);$reply=json_decode((string)$raw,true);
   if($raw===false||$code<200||$code>=300||!isset($reply['CheckoutRequestID'])||(string)($reply['ResponseCode']??'')!=='0'){error_log('Daraja STK failed: '.($err?: (string)$raw));json_out(['error'=>$reply['CustomerMessage']??'M-Pesa could not start the payment.'],502);}
-  db()->selectCollection('payments')->updateOne(['checkout_request_id'=>$reply['CheckoutRequestID']],['$setOnInsert'=>[
-   'checkout_request_id'=>$reply['CheckoutRequestID'],'merchant_request_id'=>$reply['MerchantRequestID']??null,
-   'customer_name'=>$name,'mpesa_phone'=>$phone,'amount'=>$amount,'package'=>$package,'package_duration'=>$plan['duration'],
-   'duration_seconds'=>$plan['seconds'],'bonus'=>$plan['bonus'],'status'=>'pending',
-   'user_email'=>null,'created_at'=>new MongoDB\BSON\UTCDateTime()
-  ]],['upsert'=>true]);
-  json_out(['success'=>true,'checkoutRequestID'=>$reply['CheckoutRequestID']]);
+  // Safaricom accepted the STK request. Keep this separate from database persistence
+  // so an accepted PIN prompt is never incorrectly reported as a failed initiation.
+  try {
+   db()->selectCollection('payments')->updateOne(['checkout_request_id'=>$reply['CheckoutRequestID']],['$setOnInsert'=>[
+    'checkout_request_id'=>$reply['CheckoutRequestID'],'merchant_request_id'=>$reply['MerchantRequestID']??null,
+    'customer_name'=>$name,'mpesa_phone'=>$phone,'amount'=>$amount,'package'=>$package,'package_duration'=>$plan['duration'],
+    'duration_seconds'=>$plan['seconds'],'bonus'=>$plan['bonus'],'status'=>'pending',
+    'user_email'=>null,'created_at'=>new MongoDB\\BSON\\UTCDateTime()
+   ]],['upsert'=>true]);
+  } catch(Throwable $dbError) {
+   error_log('STK accepted but payment tracking save failed: '.$dbError->getMessage());
+   json_out(['success'=>true,'tracking'=>false,'checkoutRequestID'=>$reply['CheckoutRequestID'],
+    'message'=>'Safaricom sent the PIN prompt, but the server could not save the payment record. Do not pay again yet. Check your M-Pesa messages and contact the administrator.'],200);
+  }
+  json_out(['success'=>true,'tracking'=>true,'checkoutRequestID'=>$reply['CheckoutRequestID']]);
  }catch(Throwable $e){error_log('STK initiation error: '.$e->getMessage());json_out(['error'=>'Unable to start M-Pesa payment. Check the server settings.'],500);}
 }
 if($_SERVER['REQUEST_METHOD']==='GET'){
