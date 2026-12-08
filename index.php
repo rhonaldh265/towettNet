@@ -35,6 +35,7 @@ const payButton=document.getElementById("payButton");
 const closeButton=document.getElementById("closeModal");
 function openPurchase(i){
  selected=packages[i];
+ payButton.disabled=false;payButton.textContent="Pay with M-Pesa";requestInProgress=false;polling=false;
  document.getElementById("selectedPackage").textContent=selected.name+" — Ksh "+selected.price+" · "+selected.duration;
  modal.classList.add("open");modal.setAttribute("aria-hidden","false");
  modalStatus.textContent="Enter your details to continue.";
