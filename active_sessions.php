@@ -6,7 +6,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 $expected=envv('TOWETTNET_SYNC_TOKEN');
-$provided=(string)($_SERVER['HTTP_X_TOWETTNET_TOKEN']??$_GET['token']??'');
+$provided=(string)($_SERVER['HTTP_X_TOWETTNET_TOKEN']??'');
 if(!$expected||!$provided||!hash_equals($expected,$provided)){
     json_out(['error'=>'Unauthorized'],403);
 }
