@@ -74,7 +74,8 @@ async function pay(){
  requestInProgress=true;payButton.disabled=true;closeButton.disabled=false;
  payButton.textContent="Connecting to M-Pesa…";
  setStatus("Connecting to Safaricom. Please wait; do not press Pay again.","info");
- const form=new URLSearchParams({name,phone,package:selected.name,amount:String(selected.price)});
+ const deviceMac=(new URLSearchParams(window.location.search).get("mac")||"").trim().toLowerCase();
+ const form=new URLSearchParams({name,phone,package:selected.name,amount:String(selected.price),mac:deviceMac});
  try{
   const data=await fetchJson("/payment.php",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:form},45000);
   if(!data.success||!data.checkoutRequestID)throw new Error(data.error||"Safaricom did not return a payment request.");
