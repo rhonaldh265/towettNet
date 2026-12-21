@@ -34,7 +34,7 @@ try{
         ['upsert'=>true]
     );
     $attempts->deleteMany(['rate_key'=>$rateKey]);
-    json_out(['success'=>true,'message'=>'This device has been authorized.']);
+    json_out(['success'=>true,'message'=>'This device has been authorized.getting acces ready']);
 }catch(Throwable $e){
     error_log('Admin device authorization error: '.$e->getMessage());
     json_out(['error'=>'Unable to authorize this device right now. Please try again later.'],500);
