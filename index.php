@@ -8,7 +8,7 @@ $packages=[
  ['name'=>'Gold','price'=>88,'duration'=>'1 day','bonus'=>'80 min'],
  ['name'=>'Platinum','price'=>100,'duration'=>'2 days','bonus'=>'15 hours']
 ];
-$body='<header class="portal-head"><div><h1>towettNet Wi-Fi</h1><p>Choose a package and enjoy fast, affordable internet.</p></div><a class="btn admin-link" href="/login.php">Admin Login</a></header><h2 class="section-title">Available Wi-Fi packages</h2><div class="table-wrap"><table><tr><th>Package</th><th>Price (Ksh)</th><th>Duration</th><th>Bonus</th><th>Action</th></tr>';
+$body='<header class="portal-head"><div><h1>towettNet Wi-Fi</h1><p>Choose a package and enjoy fast, affordable internet.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="openAdminAccess()">Admin Access</button><a class="btn admin-link" href="/login.php">Admin Login</a></div></header><h2 class="section-title">Available Wi-Fi packages</h2><div class="table-wrap"><table><tr><th>Package</th><th>Price (Ksh)</th><th>Duration</th><th>Bonus</th><th>Action</th></tr>';
 foreach($packages as $i=>$p){$body.='<tr><td>'.h($p['name']).'</td><td>'.h($p['price']).'</td><td>'.h($p['duration']).'</td><td>'.h($p['bonus']).'</td><td><button type="button" class="buy-btn" onclick="openPurchase('.$i.')">Buy Now</button></td></tr>';}
 $body.='</table></div><p id="status" class="status-message" role="status" aria-live="polite"></p>
 <div id="purchaseModal" class="modal" aria-hidden="true">
@@ -17,36 +17,78 @@ $body.='</table></div><p id="status" class="status-message" role="status" aria-l
   <h2 id="purchaseTitle">Complete purchase</h2>
   <p id="selectedPackage" class="selected-package"></p>
   <form id="purchaseForm" onsubmit="event.preventDefault();pay();">
-   <label for="cust">Customer name</label><input id="cust" autocomplete="name" placeholder="Enter your name" required>
    <label for="phone">M-Pesa phone number</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX" required>
    <label class="agree-line"><input id="agree" type="checkbox" required> I agree to the purchase</label>
    <button id="payButton" type="submit" class="pay-btn">Pay with M-Pesa</button>
   </form>
-  <p id="modalStatus" class="modal-status" role="status" aria-live="polite">Enter your details to continue.</p>
+  <p id="modalStatus" class="modal-status" role="status" aria-live="polite">Enter your M-Pesa number to continue.</p>
+ </section>
+</div>
+<div id="adminAccessModal" class="modal" aria-hidden="true">
+ <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adminAccessTitle">
+  <button type="button" class="close-btn" aria-label="Close" onclick="closeAdminAccess()">&times;</button>
+  <h2 id="adminAccessTitle">Admin Access</h2>
+  <p>Enter the admin access password to authorize this device for unlimited internet.</p>
+  <form onsubmit="event.preventDefault();authorizeAdminDevice();">
+   <label for="adminAccessPassword">Admin access password</label>
+   <input id="adminAccessPassword" type="password" autocomplete="current-password" required>
+   <button id="adminAccessButton" type="submit" class="pay-btn">Authorize this device</button>
+  </form>
+  <p id="adminAccessStatus" class="modal-status" role="status" aria-live="polite"></p>
  </section>
 </div>
 <script>
 const packages='.json_encode($packages).';
-let selected=null,requestInProgress=false,polling=false;
+let selected=null,requestInProgress=false,polling=false,adminAccessBusy=false;
 const modal=document.getElementById("purchaseModal");
 const statusLine=document.getElementById("status");
 const modalStatus=document.getElementById("modalStatus");
 const payButton=document.getElementById("payButton");
 const closeButton=document.getElementById("closeModal");
+const adminAccessModal=document.getElementById("adminAccessModal");
+function deviceMac(){return (new URLSearchParams(window.location.search).get("mac")||"").trim().toLowerCase();}
 function openPurchase(i){
  selected=packages[i];
  payButton.disabled=false;payButton.textContent="Pay with M-Pesa";requestInProgress=false;polling=false;
  document.getElementById("selectedPackage").textContent=selected.name+" — Ksh "+selected.price+" · "+selected.duration;
  modal.classList.add("open");modal.setAttribute("aria-hidden","false");
- modalStatus.textContent="Enter your details to continue.";
- document.getElementById("cust").focus();
+ modalStatus.textContent="Enter your M-Pesa number to continue.";
+ document.getElementById("phone").focus();
 }
 function closePurchase(){
- // Closing the dialog must never cancel or freeze an STK request already sent to the phone.
  modal.classList.remove("open");modal.setAttribute("aria-hidden","true");
 }
+function openAdminAccess(){
+ adminAccessModal.classList.add("open");adminAccessModal.setAttribute("aria-hidden","false");
+ document.getElementById("adminAccessPassword").focus();
+}
+function closeAdminAccess(){
+ adminAccessModal.classList.remove("open");adminAccessModal.setAttribute("aria-hidden","true");
+}
 modal.addEventListener("click",e=>{if(e.target===modal)closePurchase();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("open"))closePurchase();});
+adminAccessModal.addEventListener("click",e=>{if(e.target===adminAccessModal)closeAdminAccess();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(modal.classList.contains("open"))closePurchase();if(adminAccessModal.classList.contains("open"))closeAdminAccess();}});
+async function authorizeAdminDevice(){
+ if(adminAccessBusy)return;
+ const password=document.getElementById("adminAccessPassword").value;
+ const mac=deviceMac();
+ const line=document.getElementById("adminAccessStatus");
+ const button=document.getElementById("adminAccessButton");
+ if(!mac){line.textContent="We could not identify this device. Disconnect and reconnect to the TowettNet Wi-Fi, then try again.";line.className="modal-status error";return;}
+ adminAccessBusy=true;button.disabled=true;button.textContent="Verifying…";
+ line.textContent="Checking access. Please wait.";line.className="modal-status";
+ try{
+  const response=await fetch("/admin_access.php",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({password,mac}),cache:"no-store"});
+  const data=await response.json();
+  if(!response.ok||!data.success)throw new Error(data.error||"Authorization could not be completed.");
+  line.textContent="This device has been authorized. Internet access should become available shortly.";line.className="modal-status success";
+  document.getElementById("adminAccessPassword").value="";
+  button.textContent="Device authorized";
+ }catch(e){
+  line.textContent=e.message||"Unable to authorize this device.";line.className="modal-status error";
+  button.disabled=false;button.textContent="Try again";
+ }finally{adminAccessBusy=false;}
+}
 function setStatus(message,type="info"){
  modalStatus.textContent=message;
  modalStatus.className="modal-status "+type;
@@ -66,16 +108,14 @@ async function fetchJson(url,options={},timeoutMs=12000){
 }
 async function pay(){
  if(requestInProgress||polling)return;
- const name=document.getElementById("cust").value.trim();
  const phone=document.getElementById("phone").value.trim();
- if(!selected||!name||!phone||!document.getElementById("agree").checked){
-  setStatus("Enter your name and M-Pesa number, then accept the purchase terms.","error");return;
+ if(!selected||!phone||!document.getElementById("agree").checked){
+  setStatus("Enter your M-Pesa number and accept the purchase terms.","error");return;
  }
  requestInProgress=true;payButton.disabled=true;closeButton.disabled=false;
  payButton.textContent="Connecting to M-Pesa…";
  setStatus("Connecting to Safaricom. Please wait; do not press Pay again.","info");
- const deviceMac=(new URLSearchParams(window.location.search).get("mac")||"").trim().toLowerCase();
- const form=new URLSearchParams({name,phone,package:selected.name,amount:String(selected.price),mac:deviceMac});
+ const form=new URLSearchParams({phone,package:selected.name,amount:String(selected.price),mac:deviceMac()});
  try{
   const data=await fetchJson("/payment.php",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:form},45000);
   if(!data.success||!data.checkoutRequestID)throw new Error(data.error||"Safaricom did not return a payment request.");
