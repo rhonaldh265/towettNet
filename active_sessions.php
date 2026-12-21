@@ -19,12 +19,27 @@ try{
         'mac'=>['$type'=>'string','$ne'=>'']
     ],['projection'=>['mac'=>1,'_id'=>0]]);
 
-    $macs=[];
+    $paidMacs=[];
     foreach($cursor as $subscription){
         $mac=strtolower(trim((string)($subscription['mac']??'')));
-        if(preg_match('/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/',$mac))$macs[$mac]=true;
+        if(preg_match('/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/',$mac))$paidMacs[$mac]=true;
     }
-    json_out(['paid_macs'=>array_keys($macs)]);
+
+    $adminCursor=db()->selectCollection('admin_devices')->find([
+        'status'=>'active',
+        'mac'=>['$type'=>'string','$ne'=>'']
+    ],['projection'=>['mac'=>1,'_id'=>0]]);
+
+    $adminMacs=[];
+    foreach($adminCursor as $device){
+        $mac=strtolower(trim((string)($device['mac']??'')));
+        if(preg_match('/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/',$mac))$adminMacs[$mac]=true;
+    }
+
+    json_out([
+        'paid_macs'=>array_keys($paidMacs),
+        'admin_macs'=>array_keys($adminMacs)
+    ]);
 }catch(Throwable $e){
     error_log('Active sessions API error: '.$e->getMessage());
     json_out(['error'=>'Unable to retrieve active subscriptions'],500);
