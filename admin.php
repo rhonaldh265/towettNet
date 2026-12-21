@@ -16,11 +16,10 @@ if($_SERVER['REQUEST_METHOD']==='POST'&&($_POST['action']??'')==='revoke_admin_d
         $notice='Invalid device address.';
     }else{
         try{
-            db()->selectCollection('admin_devices')->updateOne(
-                ['mac'=>$mac,'status'=>'active'],
-                ['$set'=>['status'=>'revoked','revoked_at'=>new MongoDB\BSON\UTCDateTime(),'updated_at'=>new MongoDB\BSON\UTCDateTime()]]
-            );
-            $notice='Admin access revoked for '.$mac.'. The gateway will apply the change on its next sync.';
+            $result=db()->selectCollection('admin_devices')->deleteOne(['mac'=>$mac,'status'=>'active']);
+            $notice=$result->getDeletedCount()===1
+                ? 'Device '.$mac.' permanently removed. The gateway will apply the change on its next sync.'
+                : 'No active admin record was found for '.$mac.';
         }catch(Throwable $e){
             error_log('Admin device revocation error: '.$e->getMessage());
             $notice='Unable to revoke this device right now.';
