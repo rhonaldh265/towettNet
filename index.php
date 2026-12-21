@@ -28,8 +28,10 @@ $body.='</table></div><p id="status" class="status-message" role="status" aria-l
  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adminAccessTitle">
   <button type="button" class="close-btn" aria-label="Close" onclick="closeAdminAccess()">&times;</button>
   <h2 id="adminAccessTitle">Admin Access</h2>
-  <p>Enter the admin access password to authorize this device for unlimited internet.</p>
+  <p>Give this device a name and enter the admin access password to authorize it for unlimited internet.</p>
   <form onsubmit="event.preventDefault();authorizeAdminDevice();">
+   <label for="adminDeviceName">Device name</label>
+   <input id="adminDeviceName" type="text" maxlength="60" placeholder="e.g. Ronald's phone" autocomplete="off" required>
    <label for="adminAccessPassword">Admin access password</label>
    <input id="adminAccessPassword" type="password" autocomplete="current-password" required>
    <button id="adminAccessButton" type="submit" class="pay-btn">Authorize this device</button>
@@ -71,18 +73,21 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(modal.classList.
 async function authorizeAdminDevice(){
  if(adminAccessBusy)return;
  const password=document.getElementById("adminAccessPassword").value;
+ const deviceName=document.getElementById("adminDeviceName").value.trim();
  const mac=deviceMac();
  const line=document.getElementById("adminAccessStatus");
  const button=document.getElementById("adminAccessButton");
+ if(!deviceName||deviceName.length>60){line.textContent="Enter a device name (up to 60 characters).";line.className="modal-status error";return;}
  if(!mac){line.textContent="We could not identify this device. Disconnect and reconnect to the TowettNet Wi-Fi, then try again.";line.className="modal-status error";return;}
  adminAccessBusy=true;button.disabled=true;button.textContent="Verifying…";
  line.textContent="Checking access. Please wait.";line.className="modal-status";
  try{
-  const response=await fetch("/admin_access.php",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({password,mac}),cache:"no-store"});
+  const response=await fetch("/admin_access.php",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({password,mac,name:deviceName}),cache:"no-store"});
   const data=await response.json();
   if(!response.ok||!data.success)throw new Error(data.error||"Authorization could not be completed.");
   line.textContent="This device has been authorized. Internet access should become available shortly.";line.className="modal-status success";
   document.getElementById("adminAccessPassword").value="";
+  document.getElementById("adminDeviceName").value="";
   button.textContent="Device authorized";
  }catch(e){
   line.textContent=e.message||"Unable to authorize this device.";line.className="modal-status error";
