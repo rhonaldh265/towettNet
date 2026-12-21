@@ -5,8 +5,10 @@ require_once __DIR__.'/app/db.php';
 if($_SERVER['REQUEST_METHOD']!=='POST')json_out(['error'=>'Invalid request.'],405);
 
 $password=(string)($_POST['password']??'');
+$name=trim((string)($_POST['name']??''));
 $mac=strtolower(trim((string)($_POST['mac']??'')));
 if($password===''||strlen($password)>512)json_out(['error'=>'Enter the admin access password.'],422);
+if($name===''||strlen($name)>60)json_out(['error'=>'Enter a device name of up to 60 characters.'],422);
 if(!preg_match('/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/',$mac))json_out(['error'=>'This device could not be identified. Reconnect to the Wi-Fi and try again.'],422);
 
 $hash=envv('TOWETTNET_ADMIN_ACCESS_HASH');
@@ -27,7 +29,7 @@ try{
 
     db()->selectCollection('admin_devices')->updateOne(
         ['mac'=>$mac],
-        ['$set'=>['status'=>'active','updated_at'=>new MongoDB\BSON\UTCDateTime()],
+        ['$set'=>['name'=>$name,'status'=>'active','updated_at'=>new MongoDB\BSON\UTCDateTime()],
          '$setOnInsert'=>['mac'=>$mac,'created_at'=>new MongoDB\BSON\UTCDateTime()]],
         ['upsert'=>true]
     );
