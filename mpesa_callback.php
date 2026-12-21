@@ -21,6 +21,7 @@ try{
    'checkout_request_id'=>$checkout,'user_email'=>$payment['user_email']??null,'customer_name'=>$payment['customer_name']??null,
    'mpesa_phone'=>$set['mpesa_phone'],'package'=>$payment['package']??null,'package_duration'=>$payment['package_duration']??null,
    'bonus'=>$payment['bonus']??null,'amount'=>$set['amount_paid'],'duration_seconds'=>$duration,
+   'mac'=>strtolower(trim((string)($payment['mac']??''))),
    'starts_at'=>new MongoDB\BSON\UTCDateTime($start*1000),
    'expires_at'=>$expiry?new MongoDB\BSON\UTCDateTime($expiry*1000):null,
    'status'=>'active','created_at'=>new MongoDB\BSON\UTCDateTime()
