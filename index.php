@@ -31,7 +31,7 @@ $body.='</table></div><p id="status" class="status-message" role="status" aria-l
   <p>Give this device a name and enter the admin access password to authorize it for unlimited internet.</p>
   <form onsubmit="event.preventDefault();authorizeAdminDevice();">
    <label for="adminDeviceName">Device name</label>
-   <input id="adminDeviceName" type="text" maxlength="60" placeholder="e.g. Ronald phone" autocomplete="off" required>
+   <input id="adminDeviceName" type="text" maxlength="60" placeholder="Enter device name" autocomplete="off" required>
    <label for="adminAccessPassword">Admin access password</label>
    <input id="adminAccessPassword" type="password" autocomplete="current-password" required>
    <button id="adminAccessButton" type="submit" class="pay-btn">Authorize this device</button>
