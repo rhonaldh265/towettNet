@@ -8,9 +8,11 @@ $packages=[
  ['name'=>'2-Day','price'=>60,'duration'=>'2 days'],
  ['name'=>'3-Day','price'=>100,'duration'=>'3 days']
 ];
-$body='<header class="portal-head"><div><h1>towettNet Wi-Fi</h1><p>Choose a package and enjoy fast, affordable internet.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="openAdminAccess()">Admin Access</button><a class="btn admin-link" href="/login.php">Admin Login</a></div></header><h2 class="section-title">Available Wi-Fi packages</h2><div class="table-wrap"><table><tr><th>Package</th><th>Price (Ksh)</th><th>Duration</th><th>Action</th></tr>';
-foreach($packages as $i=>$p){$body.='<tr><td>'.h($p['name']).'</td><td>'.h($p['price']).'</td><td>'.h($p['duration']).'</td><td><button type="button" class="buy-btn" onclick="openPurchase('.$i.')">Buy Now</button></td></tr>';}
-$body.='</table></div><p id="status" class="status-message" role="status" aria-live="polite"></p>
+$body='<header class="portal-head"><div><div class="brand-kicker">WELCOME TO</div><h1>towettNet <span>Wi-Fi</span></h1><p>Reliable internet, simple packages, and instant M-Pesa access.</p></div><div class="admin-actions"><button type="button" class="btn" onclick="openAdminAccess()">Admin Access</button><a class="btn admin-link" href="/login.php">Admin Login</a></div></header>
+<section class="welcome-panel"><div><span class="online-dot"></span> YOUR CONNECTION, YOUR WAY</div><h2>Choose your perfect package</h2><p>From a quick session to multiple days online, pick the access that fits your plans.</p></section>
+<div class="package-grid">';
+foreach($packages as $i=>$p){$body.='<article class="package-card"><div class="package-top"><span class="package-label">'.h($p['name']).' ACCESS</span><span class="package-icon" aria-hidden="true">◈</span></div><div class="package-price"><span class="currency">KSH</span> '.h($p['price']).'</div><div class="package-duration">'.h($p['duration']).' of internet access</div><button type="button" class="buy-btn" onclick="openPurchase('.$i.')">Choose package <span aria-hidden="true">→</span></button></article>';}
+$body.='</div><p id="status" class="status-message" role="status" aria-live="polite"></p>
 <div id="purchaseModal" class="modal" aria-hidden="true">
  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="purchaseTitle">
   <button type="button" class="close-btn" id="closeModal" aria-label="Close" onclick="closePurchase()">&times;</button>
