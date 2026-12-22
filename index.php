@@ -8,9 +8,9 @@ $packages=[
  ['name'=>'2-Day','price'=>60,'duration'=>'2 days'],
  ['name'=>'3-Day','price'=>100,'duration'=>'3 days']
 ];
-$body='<header class="portal-head"><div><div class="brand-kicker">CONNECT. BROWSE. ENJOY.</div><h1>towettNet <span>Wi-Fi</span></h1><p>Fast, reliable internet whenever you need it.</p></div><div class="admin-actions"><button type="button" class="btn" onclick="openAdminAccess()">Admin Access</button><a class="btn admin-link" href="/login.php">Admin Login</a></div></header><section class="welcome-panel"><div><span class="online-dot"></span> INTERNET MADE SIMPLE</div><h2>Choose your connection</h2><p>Pick the package that fits your day. Secure M-Pesa payment, then get connected.</p></section><section class="package-grid" aria-label="Available Wi-Fi packages">';
-foreach($packages as $i=>$p){$body.='<article class="package-card"><div class="package-top"><span class="package-label">'.h($p['name']).'</span><span class="package-icon">◉</span></div><div class="package-price"><span class="currency">KSh</span> '.h($p['price']).'</div><div class="package-duration">'.h($p['duration']).' access</div><button type="button" class="buy-btn" onclick="openPurchase('.$i.')">Choose package <span aria-hidden="true">→</span></button></article>';}
-$body.='</section><p id="status" class="status-message" role="status" aria-live="polite"></p>
+$body='<header class="portal-head"><div><h1>towettNet Wi-Fi</h1><p>Choose a package and enjoy fast, affordable internet.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="openAdminAccess()">Admin Access</button><a class="btn admin-link" href="/login.php">Admin Login</a></div></header><h2 class="section-title">Available Wi-Fi packages</h2><div class="table-wrap"><table><tr><th>Package</th><th>Price (Ksh)</th><th>Duration</th><th>Action</th></tr>';
+foreach($packages as $i=>$p){$body.='<tr><td>'.h($p['name']).'</td><td>'.h($p['price']).'</td><td>'.h($p['duration']).'</td><td><button type="button" class="buy-btn" onclick="openPurchase('.$i.')">Buy Now</button></td></tr>';}
+$body.='</table></div><p id="status" class="status-message" role="status" aria-live="polite"></p>
 <div id="purchaseModal" class="modal" aria-hidden="true">
  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="purchaseTitle">
   <button type="button" class="close-btn" id="closeModal" aria-label="Close" onclick="closePurchase()">&times;</button>
