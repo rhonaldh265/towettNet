@@ -8,7 +8,7 @@ $packages=[
  ['name'=>'2-Day','price'=>60,'duration'=>'2 days'],
  ['name'=>'3-Day','price'=>100,'duration'=>'3 days']
 ];
-$body='<header class="portal-head"><div><div class="brand-kicker">WELCOME TO</div><h1>towettNet <span>Wi-Fi</span></h1><p>Reliable internet, simple packages, and instant M-Pesa access.</p></div><div class="admin-actions"><button type="button" class="btn" onclick="openAdminAccess()">Admin Access</button><a class="btn admin-link" href="/login.php">Admin Login</a></div></header>
+$body='<header class="portal-head"><div><div class="brand-kicker">WELCOME TO</div><h1 style="display:flex;align-items:center;gap:11px"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#087b54,#147da5);color:#fff;font-size:21px;font-weight:800;letter-spacing:-2px;box-shadow:0 5px 14px #087b5430">iS</span><span style="color:#087b54">info<span style="color:#147da5">Sec</span></span></h1><p>Reliable internet, simple packages, and instant M-Pesa access.</p></div><div class="admin-actions"><button type="button" class="btn" onclick="openAdminAccess()">Admin Access</button><a class="btn admin-link" href="/login.php">Admin Login</a></div></header>
 <section class="welcome-panel"><div><span class="online-dot"></span> YOUR CONNECTION, YOUR WAY</div><h2>Choose your perfect package</h2><p>From a quick session to multiple days online, pick the access that fits your plans.</p></section>
 <div class="package-grid">';
 foreach($packages as $i=>$p){$body.='<article class="package-card"><div class="package-top"><span class="package-label">'.h($p['name']).' ACCESS</span><span class="package-icon" aria-hidden="true">◈</span></div><div class="package-price"><span class="currency">KSH</span> '.h($p['price']).'</div><div class="package-duration">'.h($p['duration']).' of internet access</div><button type="button" class="buy-btn" onclick="openPurchase('.$i.')">Choose package <span aria-hidden="true">→</span></button></article>';}
@@ -167,4 +167,4 @@ async function pollPayment(checkoutID){
  }
 }
 </script>';
-page('towettNet Wi-Fi',$body);
+page('infoSec | Wi-Fi Access',$body);
