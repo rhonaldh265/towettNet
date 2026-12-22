@@ -19,7 +19,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  $package=trim((string)($_POST['package']??''));
  $mac=strtolower(trim((string)($_POST['mac']??'')));
  if($mac!==''&&!preg_match('/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/',$mac))$mac='';
- $plans=['Basic'=>['price'=>2,'duration'=>'30 min','seconds'=>1800,'bonus'=>'10 min'],'Standard'=>['price'=>18,'duration'=>'1 hour','seconds'=>3600,'bonus'=>'20 min'],'Bronze'=>['price'=>38,'duration'=>'2 hours','seconds'=>7200,'bonus'=>'30 min'],'Silver'=>['price'=>48,'duration'=>'6 hours','seconds'=>21600,'bonus'=>'60 min'],'Gold'=>['price'=>88,'duration'=>'1 day','seconds'=>86400,'bonus'=>'80 min'],'Platinum'=>['price'=>100,'duration'=>'2 days','seconds'=>172800,'bonus'=>'15 hours']];
+ $plans=['Quick'=>['price'=>2,'duration'=>'20 minutes','seconds'=>1200],'Hourly'=>['price'=>8,'duration'=>'1 hour','seconds'=>3600],'3-Hour'=>['price'=>10,'duration'=>'3 hours','seconds'=>10800],'Daily'=>['price'=>20,'duration'=>'24 hours','seconds'=>86400],'2-Day'=>['price'=>60,'duration'=>'2 days','seconds'=>172800],'3-Day'=>['price'=>100,'duration'=>'3 days','seconds'=>259200]];
  $amount=(int)($_POST['amount']??0);
  if(!preg_match('/^254[17]\d{8}$/',$phone)||!isset($plans[$package])||$plans[$package]['price']!==$amount)json_out(['error'=>'Check the M-Pesa phone number and selected package.'],422);
  $plan=$plans[$package];$short=envv('MPESA_SHORTCODE');$pass=envv('MPESA_PASSKEY');$callback=envv('MPESA_CALLBACK_URL');
@@ -36,7 +36,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    db()->selectCollection('payments')->updateOne(['checkout_request_id'=>$reply['CheckoutRequestID']],['$setOnInsert'=>[
     'checkout_request_id'=>$reply['CheckoutRequestID'],'merchant_request_id'=>$reply['MerchantRequestID']??null,
     'customer_name'=>$name,'mpesa_phone'=>$phone,'amount'=>$amount,'package'=>$package,'package_duration'=>$plan['duration'],
-    'duration_seconds'=>$plan['seconds'],'bonus'=>$plan['bonus'],'mac'=>$mac,'status'=>'pending',
+    'duration_seconds'=>$plan['seconds'],'mac'=>$mac,'status'=>'pending',
     'user_email'=>null,'created_at'=>new MongoDB\BSON\UTCDateTime()
    ]],['upsert'=>true]);
   } catch(Throwable $dbError) {
